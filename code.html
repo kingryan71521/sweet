@@ -1,0 +1,378 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Sweety - Tangkap Love untuk Pacarmu Ryan Tersayang</title>
+    <style>
+        body {
+            margin: 0;
+            padding: 0;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            height: 100vh;
+            background: linear-gradient(to bottom right, #ffb6c1, #ff69b4);
+            font-family: 'Comic Sans MS', cursive, sans-serif;
+            overflow: hidden;
+        }
+        
+        #game-container {
+            position: relative;
+            width: 800px;
+            height: 600px;
+            background-color: rgba(255, 255, 255, 0.7);
+            border-radius: 20px;
+            box-shadow: 0 0 20px rgba(0, 0, 0, 0.2);
+            overflow: hidden;
+        }
+        
+        #game-canvas {
+            background-color: rgba(255, 255, 255, 0.3);
+        }
+        
+        #score-container {
+            position: absolute;
+            top: 20px;
+            right: 20px;
+            display: flex;
+            align-items: center;
+        }
+        
+        #score {
+            font-size: 24px;
+            color: #ff1493;
+            margin-right: 10px;
+        }
+        
+        .heart-icon {
+            width: 30px;
+            height: 30px;
+            background-color: #ff1493;
+            transform: rotate(45deg);
+            position: relative;
+            margin-left: 5px;
+        }
+        
+        .heart-icon:before,
+        .heart-icon:after {
+            content: "";
+            width: 30px;
+            height: 30px;
+            background-color: #ff1493;
+            border-radius: 50%;
+            position: absolute;
+        }
+        
+        .heart-icon:before {
+            top: -15px;
+            left: 0;
+        }
+        
+        .heart-icon:after {
+            top: 0;
+            left: -15px;
+        }
+        
+        #message-box {
+            position: absolute;
+            bottom: 20px;
+            left: 20px;
+            padding: 15px;
+            background-color: rgba(255, 255, 255, 0.9);
+            border-radius: 10px;
+            box-shadow: 0 0 10px rgba(0, 0, 0, 0.1);
+            max-width: 300px;
+            display: none;
+        }
+        
+        #title-screen {
+            position: absolute;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            display: flex;
+            flex-direction: column;
+            justify-content: center;
+            align-items: center;
+            background-color: rgba(255, 255, 255, 0.8);
+            z-index: 10;
+        }
+        
+        h1 {
+            color: #ff1493;
+            text-shadow: 2px 2px 4px rgba(0, 0, 0, 0.2);
+            font-size: 48px;
+            margin-bottom: 10px;
+        }
+        
+        #subtitle {
+            color: #ff69b4;
+            margin-bottom: 30px;
+            font-size: 20px;
+            text-align: center;
+        }
+        
+        #start-btn {
+            padding: 12px 30px;
+            background-color: #ff1493;
+            color: white;
+            border: none;
+            border-radius: 30px;
+            font-size: 18px;
+            cursor: pointer;
+            box-shadow: 0 4px 8px rgba(0, 0, 0, 0.1);
+            transition: all 0.3s;
+        }
+        
+        #start-btn:hover {
+            background-color: #ff69b4;
+            transform: scale(1.05);
+        }
+        
+        #dedication {
+            position: absolute;
+            bottom: 20px;
+            font-style: italic;
+            color: #ff1493;
+        }
+    </style>
+</head>
+<body>
+    <div id="game-container">
+        <canvas id="game-canvas" width="800" height="600"></canvas>
+        
+        <div id="score-container">
+            <div id="score">0</div>
+            <div class="heart-icon"></div>
+        </div>
+        
+        <div id="message-box"></div>
+        
+        <div id="title-screen">
+            <h1>Sweety</h1>
+            <div id="subtitle">Tangkap love untuk pacarmu Ryan tersayang!</div>
+            <button id="start-btn">Mulai Bermain</button>
+            <div id="dedication">Untuk Ryan pacar tersayangku ❤️</div>
+        </div>
+    </div>
+
+    <script>
+        // Game variables
+        const canvas = document.getElementById('game-canvas');
+        const ctx = canvas.getContext('2d');
+        const startBtn = document.getElementById('start-btn');
+        const titleScreen = document.getElementById('title-screen');
+        const scoreElement = document.getElementById('score');
+        const messageBox = document.getElementById('message-box');
+        
+        let score = 0;
+        let gameRunning = false;
+        
+        // Player object
+        const player = {
+            x: canvas.width / 2,
+            y: canvas.height - 100,
+            width: 50,
+            height: 50,
+            speed: 5,
+            color: '#ff1493',
+            draw() {
+                // Draw player as a heart
+                ctx.save();
+                ctx.fillStyle = this.color;
+                ctx.translate(this.x, this.y);
+                ctx.scale(this.width/50, this.height/50);
+                ctx.beginPath();
+                ctx.moveTo(0, -25);
+                ctx.bezierCurveTo(25, -25, 25, 25, 0, 25);
+                ctx.bezierCurveTo(-25, 25, -25, -25, 0, -25);
+                ctx.fill();
+                ctx.restore();
+            }
+        };
+        
+        // Hearts array
+        let hearts = [];
+        const heartColors = ['#ff1493', '#ff69b4', '#ffc0cb', '#ff6b81', '#db7093'];
+        const sweetMessages = [
+            "Kamu manis banget!",
+            "Aku sayang kamu!",
+            "Kamu bikin aku bahagia!",
+            "Kamu sempurna ❤️",
+            "Ganteng/cantiknya jangan ditambah ya!",
+            "Pokoknya aku suka kamu!",
+            "Tersenyum dong sayang!"
+        ];
+        
+        // Keyboard controls
+        const keys = {
+            ArrowLeft: false,
+            ArrowRight: false
+        };
+        
+        // Event listeners
+        document.addEventListener('keydown', (e) => {
+            if (e.key in keys) {
+                keys[e.key] = true;
+            }
+        });
+        
+        document.addEventListener('keyup', (e) => {
+            if (e.key in keys) {
+                keys[e.key] = false;
+            }
+        });
+        
+        startBtn.addEventListener('click', () => {
+            titleScreen.style.display = 'none';
+            gameRunning = true;
+            resetGame();
+            createHeart(); // Start heart generation
+            gameLoop();
+        });
+        
+        function createHeart() {
+            if (!gameRunning) return;
+            
+            const size = 35; // Fixed size for all hearts
+            hearts.push({
+                x: Math.random() * (canvas.width - size),
+                y: -size,
+                size: size,
+                speed: Math.random() * 1 + 0.5, // Reduced speed range
+                color: heartColors[Math.floor(Math.random() * heartColors.length)]
+            });
+            
+            setTimeout(createHeart, Math.random() * 2000 + 1000); // Less frequent
+        }
+        
+        function drawHeart(x, y, size, color) {
+            ctx.save();
+            ctx.fillStyle = color;
+            ctx.translate(x, y);
+            ctx.scale(size/50, size/50);
+            ctx.beginPath();
+            ctx.moveTo(0, -25);
+            ctx.bezierCurveTo(25, -25, 25, 25, 0, 25);
+            ctx.bezierCurveTo(-25, 25, -25, -25, 0, -25);
+            ctx.fill();
+            ctx.restore();
+        }
+        
+        function updatePlayer() {
+            if (keys.ArrowLeft && player.x > player.width/2) {
+                player.x -= player.speed;
+            }
+            if (keys.ArrowRight && player.x < canvas.width - player.width/2) {
+                player.x += player.speed;
+            }
+        }
+        
+        function updateHearts() {
+            let missedHearts = 0;
+            
+            for (let i = hearts.length - 1; i >= 0; i--) {
+                const heart = hearts[i];
+                heart.y += heart.speed;
+                
+                if (heart.y > canvas.height + heart.size) {
+                    missedHearts++;
+                    hearts.splice(i, 1);
+                    
+                    if (missedHearts >= 1) { // Game over after missing just 1 heart
+                        gameOver();
+                        return;
+                    }
+                }
+                
+                // Check collision with player
+                const dx = player.x - heart.x;
+                const dy = (player.y - 10) - heart.y;
+                const distance = Math.sqrt(dx * dx + dy * dy);
+                
+                if (distance < player.width/2 + heart.size/3) {
+                    // Collision detected
+                    score++;
+                    scoreElement.textContent = score;
+                    hearts.splice(i, 1);
+                    
+                    // Show special reward for 10 points
+                    if (score === 10) {
+                        showMessage("Untuk Ryan: Kamu adalah bidadari terindah dalam hidupku. Setiap hari bersamamu adalah anugerah. Aku bersyukur memilikimu ❤️");
+                    } else if (score > 0 && score % 5 === 0) {
+                        showMessage(sweetMessages[Math.floor(Math.random() * sweetMessages.length)]);
+                    }
+                } else if (heart.y > canvas.height + heart.size) {
+                    // Remove heart if it goes off screen
+                    hearts.splice(i, 1);
+                }
+            }
+        }
+        
+        function showMessage(text) {
+            messageBox.textContent = text;
+            messageBox.style.display = 'block';
+            
+            setTimeout(() => {
+                messageBox.style.display = 'none';
+            }, 2500);
+        }
+        
+        function gameOver() {
+            gameRunning = false;
+            showMessage("Kamu kalah dalam game ini Ryan tapi kamu menang didalam hatiku ❤️ Skor: " + score);
+            setTimeout(() => {
+                titleScreen.style.display = 'flex';
+            }, 3000);
+        }
+
+        function resetGame() {
+            score = 0;
+            scoreElement.textContent = '0';
+            hearts = [];
+            player.x = canvas.width / 2;
+            player.y = canvas.height - 100;
+        }
+        
+        function gameLoop() {
+            if (!gameRunning) return;
+            
+            // Clear canvas
+            ctx.clearRect(0, 0, canvas.width, canvas.height);
+            
+            // Update game objects
+            updatePlayer();
+            updateHearts();
+            
+            // Draw game objects
+            player.draw();
+            hearts.forEach(heart => {
+                drawHeart(heart.x, heart.y, heart.size, heart.color);
+            });
+            
+            // Draw some background decorations
+            drawBackground();
+            
+            requestAnimationFrame(gameLoop);
+        }
+        
+        function drawBackground() {
+            // Draw floating hearts in background
+            ctx.save();
+            ctx.globalAlpha = 0.2;
+            for (let i = 0; i < 10; i++) {
+                const x = (Date.now() / 50 + i * 100) % (canvas.width + 100) - 50;
+                const y = (i * 70 + Date.now() / 80) % (canvas.height + 50) - 25;
+                drawHeart(x, y, 30, heartColors[i % heartColors.length]);
+            }
+            ctx.restore();
+        }
+        
+        // Start heart generation
+        setTimeout(createHeart, 1000);
+    </script>
+</body>
+</html>
+
